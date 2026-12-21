@@ -8640,3 +8640,100 @@ setTimeout(() => rkCargarMuro().then(rkAnillo), 4000)
   setInterval(latir, 60000)
   document.addEventListener('visibilitychange', latir)
 })()
+
+// ══ cuenta-evento: cuenta regresiva de evento a pantalla completa (system_config.cuenta_evento; se arma en el admin con IA) ══
+// Tapa todo el Cabildo hasta que el reloj llega a cero; ahí muestra la frase final unos segundos y se va sola.
+// Separada de la cuenta del lanzamiento (system_config.countdown, que cierra la v2 desde el worker).
+// Para ver cómo queda sin activarla: ?ver-cuenta (y ?ver-cuenta=final para la frase final).
+const cev = { cfg: null, t: 0, fin: false, vista: new URLSearchParams(location.search).get('ver-cuenta') }
+async function cevCargar() {
+  try {
+    const { data } = await sb.from('system_config').select('value').eq('key', 'cuenta_evento').maybeSingle()
+    cev.cfg = data?.value || null
+  } catch (e) { /* sin conexión: se reintenta en la próxima vuelta */ }
+  cevAplicar()
+}
+function cevVigente() {
+  const c = cev.cfg; if (!c?.copy?.titulo || !c.objetivo) return false
+  if (cev.vista !== null) return true
+  return !!c.activo && Date.parse(c.objetivo) > Date.now()
+}
+function cevAplicar() {
+  let el = document.getElementById('cev')
+  if (!cevVigente()) { if (el && !cev.fin) cevQuitar(); return }
+  if (!el) el = cevArmar()
+  cevPintarTexto(el)
+  if (!cev.t) { cevTic(); cev.t = setInterval(cevTic, 1000) }
+}
+const cevDosDig = n => String(Math.max(0, n)).padStart(2, '0')
+function cevArmar() {
+  const el = document.createElement('div')
+  el.id = 'cev'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'cev-titulo')
+  // hemiciclo de 154 butacas: se enciende con el avance desde que se activó la cuenta
+  const pts = []; const A0 = 0.13, A1 = Math.PI - 0.13
+  for (let fila = 0, n = 0; n < 154; fila++) {
+    const r = 90 + fila * 17, cap = Math.min(154 - n, Math.round((A1 - A0) * r / 13))
+    for (let i = 0; i < cap; i++, n++) { const a = A0 + (cap > 1 ? i / (cap - 1) : .5) * (A1 - A0); pts.push([200 - r * Math.cos(a), 205 - r * Math.sin(a)]) }
+  }
+  const orden = pts.map((p, i) => [i, Math.atan2(205 - p[1], p[0] - 200)]).sort((a, b) => b[1] - a[1]).map(x => x[0])
+  const svg = pts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.6" data-o="${orden.indexOf(i)}"/>`).join('')
+  el.innerHTML = `<div class="cev-franja" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="cev-caja">
+      <p class="cev-marca">Cabildo de Venezuela</p>
+      <span class="cev-etiqueta" id="cev-etiqueta"></span>
+      <h1 class="cev-titulo" id="cev-titulo"></h1>
+      <div class="cev-reloj" id="cev-reloj" role="timer" aria-live="off">
+        ${['días', 'horas', 'min', 'seg'].map(u => `<div class="cev-u"><b data-u="${u}">00</b><span>${u}</span></div>`).join('<i class="cev-sep" aria-hidden="true">:</i>')}
+      </div>
+      <p class="cev-bajada" id="cev-bajada"></p>
+      <div class="cev-cta" id="cev-cta"></div>
+      <svg class="cev-hemi" viewBox="0 0 400 215" aria-hidden="true">${svg}</svg>
+      <p class="cev-pie" id="cev-pie"></p>
+    </div>
+    <div class="cev-final" id="cev-final" hidden><div class="cev-brillo" aria-hidden="true"></div><p class="cev-final-txt" id="cev-final-txt"></p></div>`
+  document.body.appendChild(el)
+  document.documentElement.classList.add('cev-on')
+  requestAnimationFrame(() => el.classList.add('cev-visible'))
+  return el
+}
+function cevPintarTexto(el) {
+  const c = cev.cfg.copy || {}
+  el.querySelector('#cev-etiqueta').textContent = c.etiqueta || ''
+  el.querySelector('#cev-etiqueta').hidden = !c.etiqueta
+  el.querySelector('#cev-titulo').textContent = c.titulo || ''
+  el.querySelector('#cev-bajada').textContent = c.bajada || ''
+  el.querySelector('#cev-final-txt').textContent = c.final || '¡Llegó la hora!'
+  const cta = el.querySelector('#cev-cta')
+  const link = /^https:\/\//.test(c.boton_link || '') ? c.boton_link : ''
+  cta.innerHTML = link && c.boton_texto ? `<a class="cev-boton" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(c.boton_texto)}</a>` : ''
+  const f = new Date(cev.cfg.objetivo)
+  el.querySelector('#cev-pie').textContent = isNaN(f) ? '' : 'Termina el ' + f.toLocaleString('es-VE', { timeZone: 'America/Caracas', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) + ' (hora de Venezuela)'
+}
+function cevTic() {
+  const el = document.getElementById('cev'); if (!el || !cev.cfg) return
+  const fin = Date.parse(cev.cfg.objetivo), ini = Date.parse(cev.cfg.inicio || '') || fin - 7 * 864e5
+  let ms = fin - Date.now()
+  if (cev.vista === 'final') ms = 0
+  else if (cev.vista !== null && ms <= 0) ms = 3 * 864e5 + 5 * 36e5 + 42 * 6e4 + 17e3   // vista previa de una cuenta ya vencida
+  const s = Math.floor(ms / 1000), val = { 'días': Math.floor(s / 86400), horas: Math.floor(s % 86400 / 3600), min: Math.floor(s % 3600 / 60), seg: s % 60 }
+  for (const [u, v] of Object.entries(val)) { const b = el.querySelector(`[data-u="${u}"]`); const t = cevDosDig(v); if (b.textContent !== t) { b.textContent = t; b.classList.remove('cev-late'); void b.offsetWidth; b.classList.add('cev-late') } }
+  const avance = Math.min(1, Math.max(0, (Date.now() - ini) / Math.max(1, fin - ini)))
+  const prendidas = ms <= 0 ? 154 : Math.floor(avance * 154)
+  el.querySelectorAll('.cev-hemi circle').forEach(c => { const o = +c.dataset.o; c.classList.toggle('on', o < prendidas); c.classList.toggle('ult', o === prendidas - 1 && ms > 0) })
+  if (ms <= 0 && !cev.fin) cevLlego(el)
+}
+function cevLlego(el) {
+  cev.fin = true
+  const f = el.querySelector('#cev-final'); f.hidden = false
+  requestAnimationFrame(() => f.classList.add('cev-ya'))
+  if (cev.vista === 'final') return
+  setTimeout(() => cevQuitar(), 9000)
+}
+function cevQuitar() {
+  clearInterval(cev.t); cev.t = 0
+  const el = document.getElementById('cev'); if (!el) return
+  el.classList.remove('cev-visible'); el.classList.add('cev-saliendo')
+  setTimeout(() => { el.remove(); document.documentElement.classList.remove('cev-on') }, 700)
+}
+cevCargar()
+setInterval(() => { if (!document.hidden && !cev.fin) cevCargar() }, 30000)   // se prende y se apaga sola desde el admin

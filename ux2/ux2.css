@@ -4000,3 +4000,47 @@ html.bd-peek-abierto { overflow: hidden; }
 /* tvp-auto */
 .au-tv-cola { margin: 0; font-size: 13.5px; font-weight: 600; }
 .au-tv-apura { margin: 0; font-size: 15px; padding: 8px 12px; border-radius: 10px; background: rgba(220,38,38,.08); color: #b91c1c; }
+
+/* ══ cuenta-evento: cuenta regresiva de evento a pantalla completa ══ */
+html.cev-on, html.cev-on body { overflow: hidden !important; }
+#cev { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; overflow-y: auto; padding: 28px 16px 36px;
+  color: #fff; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; opacity: 0; transition: opacity .6s ease;
+  background: radial-gradient(120% 80% at 50% 0%, #2a3570 0%, #141a3c 45%, #070915 100%); }
+#cev.cev-visible { opacity: 1; }
+#cev.cev-saliendo { opacity: 0; }
+#cev::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: radial-gradient(40% 30% at 15% 85%, rgba(245,197,24,.12), transparent 70%), radial-gradient(35% 30% at 88% 20%, rgba(29,63,187,.35), transparent 70%); }
+.cev-franja { position: absolute; top: 0; left: 0; right: 0; height: 6px; display: flex; }
+.cev-franja i { flex: 1; } .cev-franja i:nth-child(1) { background: #f5c518; } .cev-franja i:nth-child(2) { background: #1d3fbb; } .cev-franja i:nth-child(3) { background: #d62828; }
+.cev-caja { position: relative; width: min(760px, 100%); text-align: center; display: grid; justify-items: center; gap: 14px; }
+.cev-marca { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: #c3c8e3; }
+.cev-etiqueta { display: inline-block; padding: 6px 16px; border-radius: 99px; background: #f5c518; color: #141a3c; font-size: 12.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.cev-titulo { margin: 4px 0 6px; font-size: clamp(32px, 7vw, 64px); line-height: 1.04; font-weight: 900; letter-spacing: -.03em; text-wrap: balance;
+  background: linear-gradient(180deg, #ffffff 30%, #f8e7a0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cev-reloj { display: flex; align-items: flex-start; justify-content: center; gap: clamp(6px, 1.6vw, 14px); margin: 6px 0 4px; }
+.cev-u { display: grid; justify-items: center; gap: 8px; min-width: clamp(64px, 17vw, 128px); padding: clamp(12px, 2.2vw, 20px) 6px clamp(10px, 1.6vw, 14px);
+  border-radius: 20px; background: rgba(255,255,255,.06); border: 1px solid rgba(245,197,24,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px rgba(0,0,0,.35); }
+.cev-u b { font-size: clamp(36px, 9vw, 76px); line-height: 1; font-weight: 900; letter-spacing: -.02em; color: #f5c518; font-variant-numeric: tabular-nums; text-shadow: 0 0 28px rgba(245,197,24,.35); }
+.cev-u span { font-size: clamp(10px, 1.6vw, 12.5px); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #c3c8e3; }
+.cev-sep { align-self: center; margin-top: -18px; font-style: normal; font-size: clamp(24px, 5vw, 44px); font-weight: 900; color: rgba(245,197,24,.45); }
+.cev-late { animation: cevLate .5s ease; }
+@keyframes cevLate { 0% { transform: translateY(-6px); opacity: .3; } 100% { transform: none; opacity: 1; } }
+.cev-bajada { margin: 6px 0 0; max-width: 600px; font-size: clamp(15px, 2.2vw, 18.5px); line-height: 1.6; color: #dfe3f7; text-wrap: pretty; }
+.cev-boton { display: inline-block; margin-top: 6px; padding: 15px 30px; border-radius: 14px; background: #f5c518; color: #141a3c; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 14px 30px rgba(245,197,24,.25); }
+.cev-boton:hover { filter: brightness(1.05); }
+.cev-hemi { width: min(330px, 70vw); margin-top: 6px; }
+.cev-hemi circle { fill: rgba(255,255,255,.1); transition: fill .8s ease; }
+.cev-hemi circle.on { fill: #f5c518; }
+.cev-hemi circle.ult { fill: #22c55e; filter: drop-shadow(0 0 6px #22c55e); }
+.cev-pie { margin: 0; font-size: 13px; color: #9aa0bf; }
+.cev-final { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; opacity: 0; transition: opacity .8s ease;
+  background: radial-gradient(90% 70% at 50% 50%, rgba(245,197,24,.26), rgba(7,9,21,0) 70%), #070915; overflow: hidden; }
+.cev-final.cev-ya { opacity: 1; }
+.cev-final-txt { position: relative; margin: 0; max-width: 820px; text-align: center; font-size: clamp(30px, 6.4vw, 60px); line-height: 1.1; font-weight: 900; letter-spacing: -.02em; text-wrap: balance;
+  color: #fff; text-shadow: 0 0 40px rgba(245,197,24,.55); animation: cevSube 1s cubic-bezier(.2,.8,.2,1) both; }
+.cev-brillo { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; background: conic-gradient(from 0deg, transparent, rgba(245,197,24,.25), transparent 30%, rgba(29,63,187,.25), transparent 60%, rgba(214,40,40,.22), transparent 85%);
+  filter: blur(30px); animation: cevGira 9s linear infinite; }
+@keyframes cevSube { from { transform: translateY(30px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cevGira { to { transform: rotate(1turn); } }
+@media (max-width: 520px) { .cev-sep { display: none; } .cev-reloj { gap: 8px; } .cev-u { min-width: 0; flex: 1; border-radius: 16px; } }
+@media (prefers-reduced-motion: reduce) { #cev, .cev-final, .cev-hemi circle { transition: none; } .cev-late, .cev-final-txt, .cev-brillo { animation: none; } }
